@@ -54,3 +54,10 @@ Email verification, password reset, production database and deployment.
 | 8 Dec     | Reports dashboard |
 | 9 Dec     | Deploy, test on phones |
 | 10 Dec    | Rehearse the demo |
+
+## Step 3: complaints and evidence
+After copying the update: python manage.py migrate, then python manage.py test (expect 12 tests, OK).
+Read: complaints/models.py -> serializers.py -> views.py (start at visible_to) -> urls.py -> tests.py
+React: pages/Dashboard.jsx, NewComplaint.jsx, ComplaintDetail.jsx
+Uploaded evidence is stored in private_uploads/ and is never committed to Git.
+Not done: virus scanning, pagination, hearings, tribunal access.

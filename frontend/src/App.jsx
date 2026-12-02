@@ -1,6 +1,8 @@
 import { Link, Navigate, Route, Routes } from "react-router-dom";
 import { useAuth } from "./AuthContext.jsx";
+import ComplaintDetail from "./pages/ComplaintDetail.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
+import NewComplaint from "./pages/NewComplaint.jsx";
 import Login from "./pages/Login.jsx";
 import Register from "./pages/Register.jsx";
 
@@ -39,6 +41,8 @@ export default function App() {
       <main className="container">
         <Routes>
           <Route path="/" element={<Private><Dashboard /></Private>} />
+          <Route path="/complaints/new" element={<Private><NewComplaint /></Private>} />
+          <Route path="/complaints/:id" element={<Private><ComplaintDetail /></Private>} />
           <Route path="/login" element={<GuestOnly><Login /></GuestOnly>} />
           <Route path="/register" element={<GuestOnly><Register /></GuestOnly>} />
           <Route path="*" element={<Navigate to="/" replace />} />

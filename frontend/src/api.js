@@ -14,10 +14,11 @@ export const tokens = {
 };
 
 async function send(path, { method = "GET", body, auth = true } = {}) {
-  const headers = { "Content-Type": "application/json" };
+  const isFile = body instanceof FormData; // the browser sets the header for uploads
+  const headers = isFile ? {} : { "Content-Type": "application/json" };
   if (auth && tokens.access) headers.Authorization = `Bearer ${tokens.access}`;
   try {
-    return await fetch(BASE + path, { method, headers, body: body && JSON.stringify(body) });
+    return await fetch(BASE + path, { method, headers, body: isFile ? body : body && JSON.stringify(body) });
   } catch {
     throw new Error("Cannot reach the server. Is Django running?");
   }
@@ -30,7 +31,7 @@ function readError(data, status) {
   return lines.join(" | ") || `Request failed (${status})`;
 }
 
-export async function api(path, options = {}) {
+async function request(path, options) {
   let response = await send(path, options);
 
   // Access token expired: get a new one with the refresh token, then retry once.
@@ -44,6 +45,11 @@ export async function api(path, options = {}) {
     }
   }
 
+  return response;
+}
+
+export async function api(path, options = {}) {
+  const response = await request(path, options);
   const data = response.status === 204 ? null : await response.json().catch(() => null);
   if (!response.ok) {
     const error = new Error(readError(data, response.status));
@@ -51,4 +57,16 @@ export async function api(path, options = {}) {
     throw error;
   }
   return data;
+}
+
+// A plain link cannot send the login token, so fetch the file and then save it.
+export async function download(path, filename) {
+  const response = await request(path, {});
+  if (!response.ok) throw new Error("Could not download the file.");
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
 }

@@ -1,9 +1,9 @@
 from django.contrib.auth.password_validation import validate_password
-from django.core.validators import RegexValidator
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 
 from .models import User
+from .validators import phone_validator
 
 
 class UserSerializer(serializers.ModelSerializer):
@@ -14,9 +14,7 @@ class UserSerializer(serializers.ModelSerializer):
 
 class RegisterSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True)
-    phone = serializers.CharField(
-        validators=[RegexValidator(r"^254[17]\d{8}$", "Use the format 2547XXXXXXXX or 2541XXXXXXXX.")]
-    )
+    phone = serializers.CharField(validators=[phone_validator])
 
     class Meta:
         model = User

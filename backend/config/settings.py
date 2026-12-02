@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     "rest_framework",
     "rest_framework_simplejwt.token_blacklist",
     "accounts",
+    "complaints",
 ]
 
 MIDDLEWARE = [
@@ -149,3 +150,7 @@ SIMPLE_JWT = {
 }
 
 CORS_ALLOWED_ORIGINS = ["http://localhost:5173"]  # the React dev server
+
+# Evidence is private: there is deliberately no public MEDIA address.
+# Files leave the server only through the permission-checked download view.
+MEDIA_ROOT = BASE_DIR / "private_uploads"
