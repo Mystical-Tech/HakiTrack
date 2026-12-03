@@ -25,6 +25,7 @@ class Complaint(models.Model):
     # Filled in later by the AI step.
     ai_summary = models.TextField(blank=True)
     ai_category = models.CharField(max_length=100, blank=True)
+    ai_source = models.CharField(max_length=10, blank=True)  # "ai" or "rules"
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -65,3 +66,25 @@ class ActivityLog(models.Model):
 
     class Meta:
         ordering = ["created_at", "id"]
+
+
+class Hearing(models.Model):
+    complaint = models.ForeignKey(Complaint, on_delete=models.CASCADE, related_name="hearings")
+    tribunal_member = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="hearings")
+    scheduled_for = models.DateTimeField()
+    venue = models.CharField(max_length=150)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+
+    class Meta:
+        ordering = ["scheduled_for"]
+
+
+class Notification(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="notifications")
+    complaint = models.ForeignKey(Complaint, on_delete=models.CASCADE, null=True, blank=True)
+    message = models.CharField(max_length=255)
+    is_read = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]

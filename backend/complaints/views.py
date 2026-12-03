@@ -7,10 +7,11 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.models import User
-from .models import ActivityLog, Complaint, Evidence
+from . import ai
+from .models import ActivityLog, Complaint, Evidence, Hearing, Notification
 from .serializers import (
-    AssignSerializer, ComplaintDetailSerializer, ComplaintSerializer,
-    EvidenceUploadSerializer, display_name,
+    AssignSerializer, ComplaintDetailSerializer, ComplaintSerializer, EvidenceUploadSerializer,
+    HearingCreateSerializer, NotificationSerializer, display_name,
 )
 
 Status = Complaint.Status
@@ -27,11 +28,18 @@ def visible_to(user):
         return complaints.filter(investigator=user)
     if user.role == User.Role.COMPLAINANT:
         return complaints.filter(complainant=user)
-    return complaints.none()  # tribunal members: added with hearings
+    if user.role == User.Role.TRIBUNAL:  # only cases with a hearing before them
+        return complaints.filter(hearings__tribunal_member=user).distinct()
+    return complaints.none()
 
 
 def log(complaint, actor, text):
     ActivityLog.objects.create(complaint=complaint, actor=actor, action=text)
+
+
+def notify(users, message, complaint):
+    for user in users:
+        Notification.objects.create(user=user, complaint=complaint, message=message[:255])
 
 
 class ComplaintViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin,
@@ -49,6 +57,8 @@ class ComplaintViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin,
             raise PermissionDenied("Only complainants can file a complaint.")
         complaint = serializer.save(complainant=self.request.user)
         log(complaint, self.request.user, "Filed the complaint")
+        notify(User.objects.filter(role=User.Role.OFFICER, is_active=True),
+               f"New complaint {complaint.reference}: {complaint.subject}", complaint)
 
     def detail_response(self, complaint, code=status.HTTP_200_OK):
         return Response(ComplaintDetailSerializer(complaint).data, status=code)
@@ -67,6 +77,8 @@ class ComplaintViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin,
             complaint.status = Status.ASSIGNED
         complaint.save()
         log(complaint, request.user, f"Assigned to {display_name(complaint.investigator)}")
+        notify([complaint.investigator], f"You were assigned {complaint.reference}", complaint)
+        notify([complaint.complainant], f"{complaint.reference} was assigned to an investigator", complaint)
         return self.detail_response(complaint)
 
     @action(detail=True, methods=["post"], url_path="status")
@@ -80,7 +92,50 @@ class ComplaintViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin,
         complaint.status = new
         complaint.save()
         log(complaint, request.user, f"Changed status to {complaint.get_status_display()}")
+        notify([complaint.complainant], f"{complaint.reference} is now: {complaint.get_status_display()}", complaint)
         return self.detail_response(complaint)
+
+    @action(detail=True, methods=["post"])
+    def analyse(self, request, pk=None):
+        complaint = self.get_object()
+        if request.user.role != User.Role.OFFICER:
+            raise PermissionDenied("Only a Commission Officer can run the analysis.")
+        result = ai.analyse(f"{complaint.subject.rstrip('.')}. {complaint.description}")
+        complaint.ai_summary, complaint.ai_category, complaint.ai_source = result["summary"], result["category"], result["source"]
+        complaint.save()
+        log(complaint, request.user, f"Ran complaint analysis ({'AI service' if result['source'] == 'ai' else 'keyword rules'})")
+        return self.detail_response(complaint)
+
+    @action(detail=True, methods=["post"])
+    def category(self, request, pk=None):
+        complaint = self.get_object()
+        if request.user.role != User.Role.OFFICER:
+            raise PermissionDenied("Only a Commission Officer can set the category.")
+        value = request.data.get("category")
+        if value not in ai.CATEGORIES:
+            raise ValidationError({"detail": "Unknown category."})
+        complaint.ai_category = value
+        complaint.save()
+        log(complaint, request.user, f"Set category to {value}")
+        return self.detail_response(complaint)
+
+    @action(detail=True, methods=["post"])
+    def hearing(self, request, pk=None):
+        complaint = self.get_object()
+        if request.user.role != User.Role.OFFICER:
+            raise PermissionDenied("Only a Commission Officer can schedule hearings.")
+        if complaint.status == Status.SUBMITTED:
+            raise ValidationError({"detail": "Assign an investigator before scheduling a hearing."})
+        data = HearingCreateSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        hearing = Hearing.objects.create(complaint=complaint, created_by=request.user, **data.validated_data)
+        when = hearing.scheduled_for.astimezone().strftime("%d %b %Y %H:%M")
+        log(complaint, request.user, f"Scheduled a hearing for {when} at {hearing.venue} before {display_name(hearing.tribunal_member)}")
+        people = {complaint.complainant, hearing.tribunal_member}
+        if complaint.investigator:
+            people.add(complaint.investigator)
+        notify(people, f"Hearing for {complaint.reference} on {when} at {hearing.venue}", complaint)
+        return self.detail_response(complaint, status.HTTP_201_CREATED)
 
     @action(detail=True, methods=["post"])
     def evidence(self, request, pk=None):
@@ -114,3 +169,26 @@ class InvestigatorListView(APIView):
             raise PermissionDenied("Officers only.")
         people = User.objects.filter(role=User.Role.INVESTIGATOR, is_active=True).order_by("username")
         return Response([{"id": p.id, "name": display_name(p)} for p in people])
+
+
+class TribunalListView(APIView):
+    def get(self, request):
+        if request.user.role != User.Role.OFFICER:
+            raise PermissionDenied("Officers only.")
+        people = User.objects.filter(role=User.Role.TRIBUNAL, is_active=True).order_by("username")
+        return Response([{"id": p.id, "name": display_name(p)} for p in people])
+
+
+class NotificationListView(APIView):
+    def get(self, request):
+        mine = Notification.objects.filter(user=request.user)
+        return Response({
+            "unread": mine.filter(is_read=False).count(),
+            "items": NotificationSerializer(mine[:30], many=True).data,
+        })
+
+
+class NotificationReadView(APIView):
+    def post(self, request):
+        Notification.objects.filter(user=request.user, is_read=False).update(is_read=True)
+        return Response(status=status.HTTP_204_NO_CONTENT)

@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     "rest_framework_simplejwt.token_blacklist",
     "accounts",
     "complaints",
+    "payments",
 ]
 
 MIDDLEWARE = [
@@ -154,3 +155,15 @@ CORS_ALLOWED_ORIGINS = ["http://localhost:5173"]  # the React dev server
 # Evidence is private: there is deliberately no public MEDIA address.
 # Files leave the server only through the permission-checked download view.
 MEDIA_ROOT = BASE_DIR / "private_uploads"
+
+# M-Pesa Daraja. Keys come from environment variables, never from code or Git.
+MPESA_BASE_URL = os.environ.get("MPESA_BASE_URL", "https://sandbox.safaricom.co.ke")
+MPESA_CONSUMER_KEY = os.environ.get("MPESA_CONSUMER_KEY", "")
+MPESA_CONSUMER_SECRET = os.environ.get("MPESA_CONSUMER_SECRET", "")
+MPESA_SHORTCODE = os.environ.get("MPESA_SHORTCODE", "174379")  # public sandbox shortcode
+MPESA_PASSKEY = os.environ.get("MPESA_PASSKEY", "")
+MPESA_CALLBACK_BASE = os.environ.get("MPESA_CALLBACK_BASE", "")  # public https address of this backend
+MPESA_CALLBACK_SECRET = os.environ.get("MPESA_CALLBACK_SECRET", "change-me-secret")
+ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")  # optional: without it, keyword rules are used
+AI_MODEL = os.environ.get("AI_MODEL", "claude-haiku-5-5")
+CERTIFIED_COPY_FEE = 100  # KES, a demo assumption: filing a complaint itself is free

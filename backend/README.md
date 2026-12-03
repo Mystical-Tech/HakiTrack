@@ -61,3 +61,18 @@ Read: complaints/models.py -> serializers.py -> views.py (start at visible_to) -
 React: pages/Dashboard.jsx, NewComplaint.jsx, ComplaintDetail.jsx
 Uploaded evidence is stored in private_uploads/ and is never committed to Git.
 Not done: virus scanning, pagination, hearings, tribunal access.
+
+## Step 4: M-Pesa (sandbox)
+Set these in the terminal BEFORE runserver (PowerShell; never put real keys in code or Git):
+  $env:MPESA_CONSUMER_KEY="..."; $env:MPESA_CONSUMER_SECRET="..."; $env:MPESA_PASSKEY="..."
+  $env:MPESA_CALLBACK_BASE="https://YOUR-TUNNEL-ADDRESS"; $env:MPESA_CALLBACK_SECRET="any-long-random-text"
+Safaricom's servers must reach your callback, so localhost alone cannot receive it: run a tunnel (e.g. ngrok http 8000).
+Add the tunnel hostname to DJANGO_ALLOWED_HOSTS. Test phone: use the sandbox number from the Daraja simulator.
+Read: payments/daraja.py -> models.py -> views.py (PayView, CallbackView) -> tests.py
+
+## Step 5: AI analysis, hearings, notifications
+After copying the update: python manage.py migrate, then python manage.py test (expect 27 tests, OK).
+AI: complaints/ai.py. Without ANTHROPIC_API_KEY the keyword rules answer; with it (set in the terminal before
+runserver) an outside AI service is used and the rules are the backup. Use made-up complaints only.
+Hearings: officers schedule them, tribunal members see only cases with a hearing before them.
+Notifications: in-app only (no email or SMS yet).
