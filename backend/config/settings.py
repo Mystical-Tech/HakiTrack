@@ -167,3 +167,8 @@ MPESA_CALLBACK_SECRET = os.environ.get("MPESA_CALLBACK_SECRET", "change-me-secre
 ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")  # optional: without it, keyword rules are used
 AI_MODEL = os.environ.get("AI_MODEL", "claude-haiku-5-5")
 CERTIFIED_COPY_FEE = 100  # KES, a demo assumption: filing a complaint itself is free
+
+try:
+    from .local_settings import *  # private values, never committed
+except ImportError:
+    pass
