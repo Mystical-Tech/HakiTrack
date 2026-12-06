@@ -192,3 +192,34 @@ class NotificationReadView(APIView):
     def post(self, request):
         Notification.objects.filter(user=request.user, is_read=False).update(is_read=True)
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ReportView(APIView):
+    """Numbers for the officer's dashboard. Counts only: no personal details."""
+
+    def get(self, request):
+        if request.user.role != User.Role.OFFICER:
+            raise PermissionDenied("Officers only.")
+        from django.db.models import Count, Q, Sum  # local import keeps the top of the file short
+        from payments.models import Payment
+
+        cases = Complaint.objects.all()
+        by_status = {s.value: 0 for s in Status}
+        by_status.update({row["status"]: row["n"] for row in cases.values("status").annotate(n=Count("id"))})
+        by_category = {}
+        for row in cases.values("ai_category").annotate(n=Count("id")):
+            by_category[row["ai_category"] or "Not analysed"] = row["n"]
+        workload = User.objects.filter(role=User.Role.INVESTIGATOR, is_active=True).annotate(
+            open=Count("assigned_complaints", filter=~Q(assigned_complaints__status=Status.RESOLVED)),
+            resolved=Count("assigned_complaints", filter=Q(assigned_complaints__status=Status.RESOLVED)),
+        ).order_by("username")
+        paid = Payment.objects.filter(status=Payment.Status.SUCCESS)
+        return Response({
+            "total": cases.count(),
+            "pending": cases.exclude(status=Status.RESOLVED).count(),
+            "unassigned": by_status[Status.SUBMITTED],
+            "by_status": by_status,
+            "by_category": by_category,
+            "workload": [{"name": display_name(p), "open": p.open, "resolved": p.resolved} for p in workload],
+            "payments": {"count": paid.count(), "total": paid.aggregate(t=Sum("amount"))["t"] or 0},
+        })
