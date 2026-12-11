@@ -1,4 +1,54 @@
-.auth-card {
-  max-width: 440px;
-  margin: 2rem auto;
+/* HakiTrack theme: navy for trust, gold for authority, green for success. */
+:root {
+  --navy: #14284b;
+  --navy-dark: #0e1d38;
+  --gold: #b8892e;
+  --green: #1b6b4a;
 }
+
+body { background: #f3f5f8 !important; color: #1d2433; }
+h1, h2, h3, h4, h5, h6 { color: var(--navy); }
+a { color: #1a4f8b; }
+
+.navbar.bg-dark {
+  background-color: var(--navy) !important;
+  border-bottom: 3px solid var(--gold);
+}
+.navbar-brand { display: flex; align-items: center; gap: 0.5rem; font-weight: 700; letter-spacing: 0.3px; }
+.navbar-brand small { display: block; font-size: 0.62rem; font-weight: 400; opacity: 0.75; letter-spacing: 1px; text-transform: uppercase; }
+
+.btn-dark {
+  --bs-btn-bg: var(--navy); --bs-btn-border-color: var(--navy);
+  --bs-btn-hover-bg: var(--navy-dark); --bs-btn-hover-border-color: var(--navy-dark);
+  --bs-btn-active-bg: var(--navy-dark); --bs-btn-active-border-color: var(--navy-dark);
+  --bs-btn-disabled-bg: var(--navy); --bs-btn-disabled-border-color: var(--navy);
+}
+.btn-outline-dark {
+  --bs-btn-color: var(--navy); --bs-btn-border-color: var(--navy);
+  --bs-btn-hover-bg: var(--navy); --bs-btn-hover-border-color: var(--navy);
+  --bs-btn-active-bg: var(--navy);
+}
+.btn-success {
+  --bs-btn-bg: var(--green); --bs-btn-border-color: var(--green);
+  --bs-btn-hover-bg: #14543a; --bs-btn-hover-border-color: #14543a;
+}
+.progress-bar.bg-dark { background-color: var(--navy) !important; }
+
+.card { border: 0; border-radius: 0.75rem; box-shadow: 0 1px 3px rgba(20, 40, 75, 0.12); }
+.card .card-body > h2.h6 { text-transform: uppercase; letter-spacing: 0.6px; font-size: 0.78rem; color: #5b6578; }
+.list-group-item { border-color: #e4e8ee; }
+.list-group-item-action:hover { background: #eef2f8; }
+.form-control:focus, .form-select:focus { border-color: var(--gold); box-shadow: 0 0 0 0.2rem rgba(184, 137, 46, 0.2); }
+
+.auth-card { max-width: 440px; margin: 2rem auto; }
+
+/* Footer sticks to the bottom of short pages. */
+#root { min-height: 100vh; display: flex; flex-direction: column; }
+#root > main { flex: 1; }
+.site-footer { background: var(--navy); color: #cfd6e4; margin-top: 3rem; border-top: 3px solid var(--gold); }
+.site-footer a { color: #e6c477; text-decoration: none; }
+.site-footer a:hover { text-decoration: underline; }
+.site-footer strong { color: #fff; }
+.site-footer li { margin-bottom: 0.35rem; }
+.footer-heading { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; color: #fff; margin-bottom: 0.75rem; }
+.footer-bottom { border-top: 1px solid rgba(255, 255, 255, 0.15); padding: 1rem 0; text-align: center; color: #9fb0cc; }

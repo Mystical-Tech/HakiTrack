@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { useAuth } from "./AuthContext.jsx";
+import Footer from "./Footer.jsx";
+import Logo from "./Logo.jsx";
 import ComplaintDetail from "./pages/ComplaintDetail.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
 import NewComplaint from "./pages/NewComplaint.jsx";
@@ -41,7 +43,7 @@ export default function App() {
     <>
       <nav className="navbar navbar-dark bg-dark">
         <div className="container">
-          <Link className="navbar-brand" to="/">HakiTrack</Link>
+          <Link className="navbar-brand" to="/"><Logo /><span>HakiTrack<small>Advocates complaints case system</small></span></Link>
           <div className="d-flex gap-2">
             {user ? (
               <>
@@ -72,6 +74,7 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
+      <Footer />
     </>
   );
 }
