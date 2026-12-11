@@ -49,3 +49,41 @@ class StaffCreateSerializer(RegisterSerializer):
 
     class Meta(RegisterSerializer.Meta):
         fields = RegisterSerializer.Meta.fields + ["role"]
+
+
+STAFF_ROLES = [User.Role.INVESTIGATOR, User.Role.TRIBUNAL]
+
+
+class StaffSerializer(serializers.ModelSerializer):
+    """List and edit staff. Username and role can never be changed here."""
+
+    password = serializers.CharField(write_only=True, required=False, allow_blank=True)
+
+    class Meta:
+        model = User
+        fields = ["id", "username", "first_name", "last_name", "email", "phone", "role", "is_active", "password"]
+        read_only_fields = ["id", "username", "role"]
+
+    def validate_email(self, value):
+        value = value.lower()
+        if User.objects.filter(email__iexact=value).exclude(pk=self.instance.pk).exists():
+            raise serializers.ValidationError("An account with this email already exists.")
+        return value
+
+    def validate(self, data):
+        password = data.get("password")
+        if password:
+            try:
+                validate_password(password, self.instance)
+            except DjangoValidationError as error:
+                raise serializers.ValidationError({"password": list(error.messages)})
+        return data
+
+    def update(self, user, validated_data):
+        password = validated_data.pop("password", "")
+        for field, value in validated_data.items():
+            setattr(user, field, value)
+        if password:
+            user.set_password(password)
+        user.save()
+        return user
