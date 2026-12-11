@@ -44,7 +44,7 @@ export default function Footer() {
           </div>
         </div>
         <div className="footer-bottom small">
-          &copy; {new Date().getFullYear()} HakiTrack &middot; All rights reserved &middot; Mystical Technologies
+          &copy; {new Date().getFullYear()} HakiTrack &middot; Built with Django, React and M-Pesa Daraja &middot; Student project, eMobilis Full-Stack Course
         </div>
       </div>
     </footer>

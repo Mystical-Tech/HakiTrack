@@ -1,4 +1,5 @@
 from rest_framework import generics, permissions, status
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
@@ -6,12 +7,22 @@ from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView
 
-from .serializers import RegisterSerializer, UserSerializer
+from .models import User
+from .serializers import RegisterSerializer, StaffCreateSerializer, UserSerializer
 
 
 class RegisterView(generics.CreateAPIView):
     serializer_class = RegisterSerializer
     permission_classes = [permissions.AllowAny]
+
+
+class StaffCreateView(generics.CreateAPIView):
+    serializer_class = StaffCreateSerializer
+
+    def check_permissions(self, request):
+        super().check_permissions(request)
+        if request.user.role != User.Role.OFFICER:
+            raise PermissionDenied("Only a Commission Officer can add staff.")
 
 
 class LoginView(TokenObtainPairView):

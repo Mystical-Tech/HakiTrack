@@ -6,6 +6,7 @@ import Logo from "./Logo.jsx";
 import ComplaintDetail from "./pages/ComplaintDetail.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
 import NewComplaint from "./pages/NewComplaint.jsx";
+import NewStaff from "./pages/NewStaff.jsx";
 import Notifications from "./pages/Notifications.jsx";
 import Reports from "./pages/Reports.jsx";
 import { api } from "./api.js";
@@ -47,6 +48,7 @@ export default function App() {
           <div className="d-flex gap-2">
             {user ? (
               <>
+                {user.role === "officer" && <Link className="btn btn-outline-light btn-sm" to="/staff">Add staff</Link>}
                 {user.role === "officer" && <Link className="btn btn-outline-light btn-sm" to="/reports">Reports</Link>}
                 <Link className="btn btn-outline-light btn-sm" to="/notifications">
                   Notifications{unread > 0 && <span className="badge text-bg-danger ms-1">{here === "/notifications" ? 0 : unread}</span>}
@@ -69,6 +71,7 @@ export default function App() {
           <Route path="/complaints/:id" element={<Private><ComplaintDetail /></Private>} />
           <Route path="/notifications" element={<Private><Notifications /></Private>} />
           <Route path="/reports" element={<Private><Reports /></Private>} />
+          <Route path="/staff" element={<Private><NewStaff /></Private>} />
           <Route path="/login" element={<GuestOnly><Login /></GuestOnly>} />
           <Route path="/register" element={<GuestOnly><Register /></GuestOnly>} />
           <Route path="*" element={<Navigate to="/" replace />} />

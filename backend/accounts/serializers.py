@@ -37,3 +37,15 @@ class RegisterSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         return User.objects.create_user(**validated_data)  # hashes the password
+
+
+class StaffCreateSerializer(RegisterSerializer):
+    """Used only by officers. Only these two roles may be created this way."""
+
+    role = serializers.ChoiceField(choices=[
+        (User.Role.INVESTIGATOR, "Investigator"),
+        (User.Role.TRIBUNAL, "Tribunal Member"),
+    ])
+
+    class Meta(RegisterSerializer.Meta):
+        fields = RegisterSerializer.Meta.fields + ["role"]
